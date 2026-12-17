@@ -1,9 +1,9 @@
 import Handlebars from 'handlebars'
-import z from 'zod'
 
 import { Diff } from '../../differ'
 import { FunctionInfo } from '../function/types'
 import { State } from '../state/types'
+import { schemaToJson } from './compact'
 import { PromptGenerator } from './types'
 
 export class HandlebarsPromptGenerator implements PromptGenerator {
@@ -37,10 +37,7 @@ export class HandlebarsPromptGenerator implements PromptGenerator {
         isEmpty: (data: unknown) => Array.isArray(data)
           ? data.length === 0
           : (typeof data === 'object' ? Object.keys(data as object).length === 0 : false),
-        schemaToJson: (data: z.ZodSchema) => JSON.stringify({
-          ...data.toJSONSchema(),
-          $schema: undefined
-        })
+        schemaToJson
       }
     })
   }

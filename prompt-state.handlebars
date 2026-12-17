@@ -1,15 +1,15 @@
 {{#unless (isEmpty added)}}
-ALSO, the following state have been added for you:
+STATE +:
 {{#each added}}
-{{@key}} ({{this.description}}): ({{this.value}})
+{{@key}}={{this.value}}; {{this.description}}
 {{/each}}
 {{/unless}}
 {{#unless (isEmpty changed)}}
-ALSO, the following state has been changed:
+STATE ~:
 {{#each changed}}
-{{@key}} ({{this.description}}): ({{this.value}})
+{{@key}}={{this.value}}; {{this.description}}
 {{/each}}
 {{/unless}}
 {{#unless (isEmpty removed)}}
-ALSO, the following state have been removed: {{#each removed}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+STATE -: {{#each removed}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/unless}}
