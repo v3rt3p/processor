@@ -1,7 +1,9 @@
 import { Span, startSpan } from '@sentry/node'
 import { functions, functionStateServerCallFunctionResponse } from '@v3rt3p/types/function-state-server'
 import z from 'zod'
+import { JSONSchema } from 'zod/v4/core'
 
+import { normalizeJsonSchema } from '../prompt-generator/compact'
 import { Functions, FunctionServer } from './types'
 
 export class RemoteFunctionServer implements FunctionServer {
@@ -55,7 +57,9 @@ export class RemoteFunctionServer implements FunctionServer {
       return Object.fromEntries(Object.entries(
         functions.parse(await response.json()))
         .map(([name, entry]) => ([name, ({
-          argumentsSchema: z.fromJSONSchema(entry.arguments),
+          argumentsSchema: z.fromJSONSchema(
+            normalizeJsonSchema(entry.arguments) as JSONSchema._JSONSchema
+          ),
           description: entry.description,
           hasResponse: entry.hasResponse
         })])))
@@ -72,7 +76,9 @@ export class RemoteFunctionServer implements FunctionServer {
       return Object.fromEntries(Object.entries(
         functions.parse(await response.json()))
         .map(([name, entry]) => ([name, ({
-          argumentsSchema: z.fromJSONSchema(entry.arguments),
+          argumentsSchema: z.fromJSONSchema(
+            normalizeJsonSchema(entry.arguments) as JSONSchema._JSONSchema
+          ),
           description: entry.description,
           hasResponse: entry.hasResponse
         })])))

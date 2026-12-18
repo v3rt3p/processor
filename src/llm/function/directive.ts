@@ -1,7 +1,9 @@
 import { Span, startSpan } from '@sentry/node'
 import { ProcessorDirectiveFunctions } from '@v3rt3p/types/processor'
 import z from 'zod'
+import { JSONSchema } from 'zod/v4/core'
 
+import { normalizeJsonSchema } from '../prompt-generator/compact'
 import { Functions, FunctionServer } from './types'
 
 export interface DirectiveResult {
@@ -42,8 +44,9 @@ export class DirectiveFunctionServer implements FunctionServer {
   async getIndependentFunctions (): Promise<Functions> {
     return Object.fromEntries(Object.entries(this.directiveFunctions)
       .map(([name, function_]) => [name, {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        argumentsSchema: z.fromJSONSchema(function_.arguments as any),
+        argumentsSchema: z.fromJSONSchema(
+          normalizeJsonSchema(function_.arguments) as JSONSchema._JSONSchema
+        ),
         description: function_.description,
         hasResponse: false
       }]))
