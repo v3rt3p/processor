@@ -25,23 +25,20 @@ function compactSchema (value: unknown): unknown {
   if (isJsonSchema(schema.properties) && Object.keys(schema.properties).length === 0) delete schema.properties
 
   for (const key of ['allOf', 'anyOf', 'oneOf']) {
-    if (Array.isArray(schema[key]) && schema[key].length === 1 && isJsonSchema(schema[key][0])) {
-      Object.assign(schema, schema[key][0])
-      schema[key] = undefined
-    }
+    if (Object.keys(schema).length !== 1) break
+    const items = schema[key]
+    if (Array.isArray(items) && items.length === 1 && isJsonSchema(items[0])) return items[0]
   }
 
   const literals = getUnionLiterals(schema.anyOf) ?? getUnionLiterals(schema.oneOf)
   if (literals) {
+    const union = Array.isArray(schema.anyOf) ? schema.anyOf : schema.oneOf
     const unionKey = Array.isArray(schema.anyOf) ? 'anyOf' : 'oneOf'
+    const type = getUnionType(union)
     schema[unionKey] = undefined
     schema.enum = literals
-    delete schema.type
+    if (type) schema.type = type
   }
-  if (Object.hasOwn(schema, 'const') || Array.isArray(schema.enum)) {
-    delete schema.type
-  }
-  if (typeof schema.format === 'string') delete schema.pattern
 
   return schema
 }
@@ -54,6 +51,12 @@ function getUnionLiterals (value: unknown): undefined | unknown[] {
     ? item.const
     : undefined)
   return literals.includes(undefined) ? undefined : [...new Set(literals)]
+}
+
+function getUnionType (value: unknown): string | undefined {
+  if (!Array.isArray(value) || value.length === 0) return
+  const types = value.map(item => isJsonSchema(item) && typeof item.type === 'string' ? item.type : undefined)
+  return types.every(type => type === types[0]) ? types[0] : undefined
 }
 
 function isJsonSchema (value: unknown): value is JsonSchema {

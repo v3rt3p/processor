@@ -1,9 +1,9 @@
 {{#unless (isEmpty added)}}
-FUNCTIONS +:
+ALSO, the following functions have been added for you:
 {{#each added}}
-{{@key}}({{#if this.hasResponse}}response; {{/if}}{{this.description}}): {{schemaToJson this.argumentsSchema}}
+{{@key}} ({{this.description}}): {{#if this.hasResponse}}(WITH response), {{/if}}schema: {{schemaToJson this.argumentsSchema}}
 {{/each}}
 {{/unless}}
 {{#unless (isEmpty removed)}}
-FUNCTIONS -: {{#each removed}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+ALSO, the following functions have been removed: {{#each removed}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
 {{/unless}}
