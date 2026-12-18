@@ -29,7 +29,9 @@ export class HandlebarsPromptGenerator implements PromptGenerator {
 
   generateFunctions (functionsDiff: Diff<FunctionInfo>): string {
     return this.functionsTemplate({
-      ...functionsDiff
+      added: sortRecord(functionsDiff.added),
+      changed: sortRecord(functionsDiff.changed),
+      removed: functionsDiff.removed.toSorted()
     }, {
       allowProtoMethodsByDefault: true,
       allowProtoPropertiesByDefault: true,
@@ -44,7 +46,9 @@ export class HandlebarsPromptGenerator implements PromptGenerator {
 
   generateState (stateDiff: Diff<State[string]>): string {
     return this.stateTemplate({
-      ...stateDiff
+      added: sortStateRecord(stateDiff.added),
+      changed: sortStateRecord(stateDiff.changed),
+      removed: stateDiff.removed.toSorted()
     }, {
       allowProtoMethodsByDefault: true,
       allowProtoPropertiesByDefault: true,
@@ -55,4 +59,18 @@ export class HandlebarsPromptGenerator implements PromptGenerator {
       }
     })
   }
+}
+
+function sortRecord<T> (data: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.keys(data).toSorted().map(key => [key, data[key] as T]))
+}
+
+function sortStateRecord<T> (data: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.keys(data).toSorted((a, b) => {
+    if (a === 'date_time') return 1
+    if (b === 'date_time') return -1
+    if (a < b) return -1
+    if (a > b) return 1
+    return 0
+  }).map(key => [key, data[key] as T]))
 }
