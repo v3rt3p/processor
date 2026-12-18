@@ -9,9 +9,10 @@ import { ReasoningEffort } from 'openai/resources/shared.js'
 import { WebSocket } from 'ws'
 import z from 'zod'
 
-import { Differ, isDiffEmpty, mergeDiffs } from './differ'
+import { Differ, fullDiff, isDiffEmpty, mergeDiffs } from './differ'
 import { DirectiveFunctionServer, DirectiveResult } from './llm/function/directive'
 import { FunctionCall, FunctionInfo, Functions, FunctionServer } from './llm/function/types'
+import { schemaToJson } from './llm/prompt-generator/compact'
 import { PromptGenerator } from './llm/prompt-generator/types'
 import { State, StateServer } from './llm/state/types'
 import {
@@ -109,8 +110,10 @@ export class Processor {
     const sessionId = randomUUID()
     let isFirstRequest = true
 
-    const independentFunctions = new Differ<ExtendedFunctionInfo>(() => '')
-    const dependentFunctions = new Differ<ExtendedFunctionInfo>(() => '')
+    const functionFingerprint = (value: ExtendedFunctionInfo): string =>
+      JSON.stringify([value.description, value.hasResponse, schemaToJson(value.argumentsSchema)])
+    const independentFunctions = new Differ<ExtendedFunctionInfo>(functionFingerprint)
+    const dependentFunctions = new Differ<ExtendedFunctionInfo>(functionFingerprint)
     const independentState = new Differ<State[string]>(value => value.value)
     const dependentState = new Differ<State[string]>(value => value.value)
     let directiveFunctionServer: FunctionServer | null = null
@@ -152,22 +155,9 @@ export class Processor {
 
               directiveFunctionServer = new DirectiveFunctionServer(decodedData.data.directiveFunctions)
 
-              const stateDiff = independentState.addNewData(await this.getIndependentState(prepareSpan))
-              const functionsDiff = independentFunctions.addNewData(await this.getIndependentFunctions(
+              independentState.addNewData(await this.getIndependentState(prepareSpan))
+              independentFunctions.addNewData(await this.getIndependentFunctions(
                 [directiveFunctionServer, ...this.parameters.functionServers], prepareSpan))
-
-              if (!isDiffEmpty(stateDiff)) {
-                messages.push({
-                  content: this.parameters.promptGenerator.generateState(stateDiff),
-                  role: this.parameters.stateFunctionsMessagesType
-                })
-              }
-              if (!isDiffEmpty(functionsDiff)) {
-                messages.push({
-                  content: this.parameters.promptGenerator.generateFunctions(functionsDiff),
-                  role: this.parameters.stateFunctionsMessagesType
-                })
-              }
             })
             break
           }
@@ -197,15 +187,28 @@ export class Processor {
               const stateDiff = mergeDiffs(independentStateDiff, dependentStateDiff)
               const functionsDiff = mergeDiffs(independentFunctionsDiff, dependentFunctionsDiff)
 
-              if (!isDiffEmpty(stateDiff)) {
+              const statePromptDiff = isFirstRequest
+                ? fullDiff({
+                  ...independentState.getAll(),
+                  ...dependentState.getAll()
+                })
+                : stateDiff
+              const functionsPromptDiff = isFirstRequest
+                ? fullDiff({
+                  ...independentFunctions.getAll(),
+                  ...dependentFunctions.getAll()
+                })
+                : functionsDiff
+
+              if (!isDiffEmpty(functionsPromptDiff)) {
                 messages.push({
-                  content: this.parameters.promptGenerator.generateState(stateDiff),
+                  content: this.parameters.promptGenerator.generateFunctions(functionsPromptDiff),
                   role: this.parameters.stateFunctionsMessagesType
                 })
               }
-              if (!isDiffEmpty(functionsDiff)) {
+              if (!isDiffEmpty(statePromptDiff)) {
                 messages.push({
-                  content: this.parameters.promptGenerator.generateFunctions(functionsDiff),
+                  content: this.parameters.promptGenerator.generateState(statePromptDiff),
                   role: this.parameters.stateFunctionsMessagesType
                 })
               }

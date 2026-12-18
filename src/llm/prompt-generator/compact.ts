@@ -21,6 +21,11 @@ function compactSchema (value: unknown): unknown {
   if (legacySchema) return compactSchema(legacySchema)
 
   const schema = Object.fromEntries(Object.entries(value)
+    .toSorted(([a], [b]) => {
+      if (a < b) return -1
+      if (a > b) return 1
+      return 0
+    })
     .filter(([key]) => key !== '$schema' && key !== 'title')
     .map(([key, child]) => [key, compactSchema(child)]))
 
@@ -28,7 +33,13 @@ function compactSchema (value: unknown): unknown {
     Object.keys(schema.additionalProperties).length === 0) {
     delete schema.additionalProperties
   }
-  if (Array.isArray(schema.required) && schema.required.length === 0) delete schema.required
+  if (Array.isArray(schema.required)) {
+    if (schema.required.length === 0) {
+      delete schema.required
+    } else {
+      schema.required = schema.required.toSorted()
+    }
+  }
   if (isJsonSchema(schema.properties) && Object.keys(schema.properties).length === 0) delete schema.properties
 
   for (const key of ['allOf', 'anyOf', 'oneOf']) {
